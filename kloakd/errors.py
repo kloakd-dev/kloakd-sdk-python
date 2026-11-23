@@ -401,3 +401,24 @@ class JobTimeoutError(KloakdError):
     def __init__(self, message: str, job_id: str) -> None:
         super().__init__(message, status_code=None)
         self.job_id = job_id
+
+
+class PollUrlRefusedError(KloakdError):
+    """Raised when a 202's ``poll_url`` is a full URL not on the configured
+    base URL. The poll carries the API key, so it is not followed and
+    nothing is sent there (GAP-SEC-37). A path (what the API sends) is
+    always followed on the base URL. ``code`` is ``poll_url_refused``.
+
+    Attributes:
+        poll_url: The ``poll_url`` the API answered with.
+        allowed_base_url: The configured base URL, the only one polled.
+    """
+
+    def __init__(self, poll_url: str, allowed_base_url: str) -> None:
+        super().__init__(
+            f"Refusing to poll {poll_url}: not on {allowed_base_url}",
+            status_code=None,
+            code="poll_url_refused",
+        )
+        self.poll_url = poll_url
+        self.allowed_base_url = allowed_base_url

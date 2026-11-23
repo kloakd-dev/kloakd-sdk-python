@@ -17,7 +17,7 @@ import respx
 from httpx import Response
 
 import kloakd._http as http_mod
-from kloakd import AsyncKloakd, JobFailedError, JobTimeoutError, Kloakd, KloakdError
+from kloakd import AsyncKloakd, JobFailedError, JobTimeoutError, Kloakd, KloakdError, PollUrlRefusedError
 from tests.conftest import ORG_PREFIX, TEST_API_KEY, TEST_BASE_URL, TEST_ORG_ID, mock_response
 
 BASE = f"{TEST_BASE_URL}{ORG_PREFIX}"
@@ -179,8 +179,46 @@ def test_polls_back_off_by_half_up_to_15_seconds(monkeypatch: pytest.MonkeyPatch
 def test_a_poll_url_on_another_host_is_refused(fast_client: Kloakd) -> None:
     body = {**handed_off(), "poll_url": "https://elsewhere.example/api/v1/x"}
     respx.post(f"{BASE}/kolektr/extract").mock(return_value=mock_response(body, 202))
-    with pytest.raises(KloakdError, match="Refusing to poll"):
+    with pytest.raises(KloakdError, match="Refusing to poll") as caught:
         fast_client.kolektr.page("https://x.example")
+    assert isinstance(caught.value, PollUrlRefusedError)
+    assert caught.value.code == "poll_url_refused"
+    assert caught.value.poll_url == body["poll_url"]
+
+
+# GAP-SEC-37: the poll carries the API key, so it goes only to the base URL.
+@pytest.mark.parametrize(
+    "poll_url",
+    [
+        "https://elsewhere.example/api/v1/x",
+        "http://api.kloakd.dev/api/v1/x",  # another scheme
+        "https://api.kloakd.dev:8443/api/v1/x",  # another port
+        "https://api.kloakd.dev.elsewhere.example/api/v1/x",
+        "https://api.kloakd.dev@elsewhere.example/api/v1/x",
+    ],
+)
+def test_a_poll_url_off_the_base_url_raises_and_sends_nothing_there(
+    fast_client: Kloakd, poll_url: str
+) -> None:
+    body = {**handed_off(), "poll_url": poll_url}
+    with respx.mock(assert_all_called=False) as router:
+        router.post(f"{BASE}/kolektr/extract").mock(return_value=mock_response(body, 202))
+        anything_else = router.route().mock(return_value=completed({"records": []}))
+        with pytest.raises(PollUrlRefusedError):
+            fast_client.kolektr.page("https://x.example")
+    assert not anything_else.called
+
+
+@pytest.mark.parametrize("poll_url", ["//elsewhere.example/x", "HTTPS://elsewhere.example/x"])
+@respx.mock
+def test_a_poll_url_that_is_not_a_full_url_stays_on_the_base_url(
+    fast_client: Kloakd, poll_url: str
+) -> None:
+    body = {**handed_off(), "poll_url": poll_url}
+    respx.post(f"{BASE}/kolektr/extract").mock(return_value=mock_response(body, 202))
+    route = respx.get(url__startswith="https://api.kloakd.dev/").mock(return_value=completed({"records": [1]}))
+    assert fast_client.kolektr.page("https://x.example").records == [1]
+    assert route.called
 
 
 @respx.mock

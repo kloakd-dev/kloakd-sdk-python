@@ -42,6 +42,7 @@ from kloakd.errors import (
     ForbiddenError,
     JobTimeoutError,
     KloakdError,
+    PollUrlRefusedError,
     NotEntitledError,
     PaymentRequiredError,
     QuotaExceededError,
@@ -417,9 +418,7 @@ class _TransportBase:
         the poll carries the API key."""
         if poll_url.startswith(("http://", "https://")):
             if not poll_url.startswith(self._base_url + "/"):
-                raise KloakdError(
-                    f"Refusing to poll {poll_url}: not on {self._base_url}"
-                )
+                raise PollUrlRefusedError(poll_url, self._base_url)
             return poll_url
         return f"{self._base_url}/{poll_url.lstrip('/')}"
 

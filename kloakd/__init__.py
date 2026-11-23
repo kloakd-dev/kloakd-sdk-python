@@ -46,6 +46,7 @@ from kloakd.errors import (
     KloakdError,
     NotEntitledError,
     PaymentRequiredError,
+    PollUrlRefusedError,
     QuotaExceededError,
     RateLimitError,
     RobotsCheckUnavailableError,
@@ -139,6 +140,7 @@ __all__ = [
     "RobotsExitsRefusedError",
     "JobFailedError",
     "JobTimeoutError",
+    "PollUrlRefusedError",
     # Evadr models
     "FetchResult",
     "FetchEvent",
