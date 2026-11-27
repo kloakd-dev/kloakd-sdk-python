@@ -193,6 +193,23 @@ class KolektrNamespace:
         dict with ``fields`` (and ``item_selector``, ``pagination``,
         ``max_pages``, ``output_format``).
 
+        A field with no selector (``{"name": "price", "type": "number"}``)
+        is read from the page's own structured data: its JSON-LD, microdata
+        or RDFa, then its meta tags, then for ``title``, ``heading``,
+        ``description`` and ``url`` its ``<title>``, ``<h1>``, meta
+        description and canonical link; ``None`` when the page gives none.
+        Level 2 does not read fields this way, and automatic mode picks
+        Level 2 when every field lacks a selector: pass ``level="level1"``.
+
+        Next pages: a full spec with ``"pagination": True`` and
+        ``"max_pages": n`` follows the page's next-page links (same host,
+        each checked against robots.txt) and extracts up to ``n`` pages,
+        the first included; ``pages_scraped`` counts them and ``records``
+        holds every page's records in page order. Load-more buttons and
+        infinite scroll are not followed. With ``fetch_artifact_id`` or
+        ``api_map_artifact_id`` the API answers 422
+        ``pagination_needs_fetch`` (``ApiError`` with that ``code``).
+
         List pages: ``item_selector`` gives one record per repeated item,
         with each field read inside the item (see ``schema_spec``)::
 
