@@ -82,8 +82,8 @@ gone from the API; the SDK called none of them.
 
 | Method | Path | 0.7.0 |
 |---|---|---|
-| POST | batch-jobs | new: `client.create_batch_job`; body `{urls, extraction_config?, crawl_id?, entity_type?, fields?}`; 201; 403 `test_key_not_allowed`, 409 `concurrent_limit`, 413 `batch_too_large`, 422 for no URLs, 503 `dispatch_failed` |
-| GET | batch-jobs | new: `client.list_batch_jobs`; `page`, `page_size` (1-100) |
+| POST | batch-jobs | new: `client.create_batch_job`; body `{urls, extraction_config?, crawl_id?, entity_type?, fields?}`; 201; 403 `test_key_not_allowed`, 409 `concurrent_limit`, 413 `batch_too_large`, 422 for no URLs, 503 `dispatch_failed`; a body that is not an object, or `urls` that is not a list, is 422 with FastAPI's validation list in `detail` (kobe-scraper fdc554a4, `BatchJobCreate`, GAP-BATCH-12) |
+| GET | batch-jobs | new: `client.list_batch_jobs`; `page`, `page_size` (1-100); the route also takes `status`, repeated for several states (`pending`, `running`, `paused`, `completed`, `failed`, `cancelled`, `held_quota`; any other value 422), and `total` then counts the matching batches (kobe-scraper fdc554a4, GAP-BATCH-10); the SDK does not send it yet (GAP-SDK-32) |
 | GET | batch-jobs/{batch_job_id} | new: `client.get_batch_job` |
 | GET | batch-jobs/{batch_job_id}/results | new: `client.get_batch_job_results`; `limit` (1-1000), `offset`; each item is `{job_id, url, status, extracted_data, api_data}` |
 | POST | batch-jobs/{batch_job_id}/pause | new: `client.pause_batch_job`; only a running batch; a paused one answers 200 unchanged; otherwise 409 `invalid_batch_transition` |
