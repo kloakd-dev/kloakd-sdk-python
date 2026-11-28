@@ -267,6 +267,24 @@ def test_list_batch_jobs_pages(client: Kloakd) -> None:
 
 
 @respx.mock
+def test_list_batch_jobs_sends_each_status(client: Kloakd) -> None:
+    """GAP-SDK-32: ``status`` is one repeated query parameter
+    (kernel/jobs_runs_router.py ``list_batch_jobs``, alias ``status``)."""
+    route = respx.get(JOBS).mock(
+        return_value=mock_response({"total": 1, "batch_jobs": [_batch("failed")]})
+    )
+    page = client.list_batch_jobs(page_size=10, status=["failed", "held_quota"])
+    params = route.calls.last.request.url.params
+    assert params.get_list("status") == ["failed", "held_quota"]
+    assert params.get("page_size") == "10"
+    assert page.total == 1
+    client.list_batch_jobs(status="running")
+    assert route.calls.last.request.url.params.get_list("status") == ["running"]
+    client.list_batch_jobs(status=[])
+    assert "status" not in route.calls.last.request.url.params
+
+
+@respx.mock
 def test_get_batch_job_results_lists_the_items(client: Kloakd) -> None:
     route = respx.get(f"{JOBS}/{BATCH}/results").mock(
         return_value=mock_response(
@@ -754,6 +772,8 @@ async def test_the_async_client_runs_a_batch(aclient: AsyncKloakd) -> None:
     assert (await aclient.get_batch_job(BATCH)).status == "running"
     page = await aclient.list_batch_jobs(page=1, page_size=10)
     assert dict(listing.calls.last.request.url.params) == {"page": "1", "page_size": "10"}
+    await aclient.list_batch_jobs(status=["paused"])
+    assert listing.calls.last.request.url.params.get_list("status") == ["paused"]
     assert page.total == 1 and page.batch_jobs[0].id == BATCH
     items = await aclient.get_batch_job_results(BATCH, limit=1)
     assert dict(results.calls.last.request.url.params) == {"limit": "1"}

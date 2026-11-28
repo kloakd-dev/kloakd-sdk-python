@@ -155,9 +155,17 @@ def get_batch_job_op(batch_job_id: str) -> Op[BatchJob]:
 
 
 def list_batch_jobs_op(
-    page: Optional[int], page_size: Optional[int]
+    page: Optional[int],
+    page_size: Optional[int],
+    status: Optional[Sequence[str]] = None,
 ) -> Op[BatchJobsPage]:
-    params = compact({"page": page, "page_size": page_size})
+    """``status``: only batches in these states, sent as one repeated
+    ``status`` parameter (kernel/jobs_runs_router.py ``list_batch_jobs``,
+    GAP-SDK-32); a single string is one state. None or empty: every state."""
+    states = [status] if isinstance(status, str) else list(status or [])
+    params = compact(
+        {"page": page, "page_size": page_size, "status": states or None}
+    )
     return _Op("GET", "batch-jobs", None, params or None, parse=_parse_page)
 
 

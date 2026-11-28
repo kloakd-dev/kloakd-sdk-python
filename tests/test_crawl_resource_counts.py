@@ -19,7 +19,11 @@ from tests.conftest import ORG_PREFIX, TEST_BASE_URL, TEST_ORG_ID, mock_response
 
 CRAWL = f"{TEST_BASE_URL}{ORG_PREFIX}/webgrph/crawl"
 
-RESOURCE_BYTES = {"document": 52_340, "script": 310_200, "data": 4_100}
+# ``outside_pages``: the crawl's requests outside its pages, on the status
+# only (kobe-scraper a91d6788 ``modules/webgrph/module.py:1275``, GAP-R1W-425).
+RESOURCE_BYTES = {
+    "document": 52_340, "script": 310_200, "data": 4_100, "outside_pages": 34_909,
+}
 BLOCKED = {"images": 41, "fonts": 6, "tracking": 12}
 
 STATUS: dict[str, Any] = {
