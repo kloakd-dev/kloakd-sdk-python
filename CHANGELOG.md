@@ -8,6 +8,21 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 
 ## [Unreleased]
 
+### Crawl resource counts (28 November 2026; GAP-SDK-31)
+
+For kobe-scraper main 3ea9db55 (`modules/webgrph/router.py:112-113`,
+`:197-198`). `ROUTES.md` lists the routes.
+
+- `CrawlResult.resource_bytes` and `blocked_requests`, and the same two on
+  `PageNode`: maps of request category to number (bytes fetched; requests
+  that `include_resources` blocked), None when the API reports none.
+- `continue_crawl` and `continue_crawl_extract` docstrings: pages an earlier
+  part did not get are asked for again, and each attempt uses data.
+- `kolektr.page()` docstring: a full spec may carry `entity_type`; with no
+  `level`, a Level 1 run that falls short moves to Level 2 once.
+- `kolektr.list_jobs`, `list_content`, `list_scrapers` docstrings: page sizes
+  1 to 100, `page` from 1 (the API answers 422 outside them).
+
 ### robots.txt acknowledgement (20 November 2026)
 
 For kobe-scraper `core/compliance/robots.py` (robots.txt respected by
