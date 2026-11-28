@@ -206,7 +206,10 @@ class CrawlResult:
     include_resources: Optional[List[str]] = None
     #: The crawl's pages' fetch weight in bytes, summed by request category
     #: (``document``, ``script``, ``data``, ``images``, ``media``, ``fonts``,
-    #: ``stylesheets``, ``tracking``), every attempt's;
+    #: ``stylesheets``, ``tracking``), every attempt's; and ``outside_pages``,
+    #: the crawl's requests that belong to no page (robots.txt, sitemaps,
+    #: API probes), so the categories come close to the job's data use. A
+    #: page's own ``resource_bytes`` has no ``outside_pages``.
     #: None until the crawl reports it.
     resource_bytes: Optional[Dict[str, int]] = None
     #: The requests the job's ``include_resources`` blocked, summed by
@@ -241,8 +244,10 @@ class CrawlEstimatePlanLimits:
 class CrawlEstimateSite:
     """What a quick probe of the site found. ``sitemap_pages`` is None when
     no sitemap was found and ``homepage_links`` (same-host links on the start
-    page) when the page was not fetched; ``probe_error`` says why a probe
-    failed."""
+    page) when the page was not fetched; ``probe_error`` says why the probe
+    found less, for example that the site did not answer, or that the
+    sitemap could not be read within the probe's 12 s and no page of it was
+    counted (which does not mean the site has none)."""
 
     reachable: bool = False
     sitemap_pages: Optional[int] = None
