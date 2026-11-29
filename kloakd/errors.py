@@ -249,6 +249,28 @@ class CostAcknowledgementRequiredError(ApiError):
         self.code = "cost_acknowledgement_required"
 
 
+class CrawlerTaskNotRunError(ApiError):
+    """
+    Raised for HTTP 503 ``crawler_task_not_run``: ``fetchyr.authenticate``,
+    ``detect_forms`` or ``fill_form`` did not run to its end on a crawler.
+    ``message`` is the API's ``detail.message``. Not retried (a ``POST``).
+
+    A subclass of ApiError (``status_code`` 503), so ``except ApiError``
+    still catches it.
+
+    Attributes:
+        reason: The API's ``detail.reason``: ``no_crawler_free`` (try again
+            shortly), ``episode_overran`` (it ran past its time limit),
+            ``episode_task_failed`` (it failed on the crawler) or
+            ``not_run``.
+    """
+
+    def __init__(self, message: str, reason: str = "") -> None:
+        super().__init__(message, status_code=503)
+        self.code = "crawler_task_not_run"
+        self.reason = reason
+
+
 class PaymentRequiredError(KloakdError):
     """
     Raised when a paid plan's last payment failed (HTTP 402

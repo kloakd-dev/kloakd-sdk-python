@@ -124,6 +124,7 @@ except KloakdError as e:
 | `RateLimitError` | 429 | Request rate exceeded (`retry_after`, `reset_at`; retried). With `quota_exhausted` true it is the playground quota (`quota_used`, `quota_limit`, `upgrade_url`), which does not reset and is not retried |
 | `UpstreamError` | 502 | Target site unreachable |
 | `BillingUnavailableError` | 503 | Usage could not be checked; retried after `retry_after` |
+| `CrawlerTaskNotRunError` | 503 | `fetchyr.authenticate`, `detect_forms` or `fill_form` did not run to its end on a crawler (`crawler_task_not_run`: `reason` `no_crawler_free`, `episode_overran`, `episode_task_failed` or `not_run`; `message` is the API's text); an `ApiError`, not retried |
 | `RobotsCheckUnavailableError` | 503 | KLOAKD could not read the site's robots.txt (`ROBOTS_CHECK_UNAVAILABLE`: `reason`, `host`); nothing to acknowledge; retried after `retry_after` |
 | `RobotsExitsRefusedError` | 503 | Every KLOAKD exit refused to connect to the site, so its robots.txt could not be read (`ROBOTS_CHECK_UNAVAILABLE`, `reason` `exits_refused`); a `RobotsCheckUnavailableError`, nothing to acknowledge, not retried |
 | `JobFailedError` / `JobTimeoutError` | — | A handed-off request, fetch job or crawl failed (or expired), or was still running when the wait ran out (`job_id`) |
