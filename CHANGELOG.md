@@ -22,6 +22,12 @@ For kobe-scraper f947fdc9 and later (`modules/fetchyr/router.py`
   `not_run`) and `message` its `detail.message`. Not retried (a `POST`).
   A 503 whose `detail` is a string is still an `ApiError` with that text.
 
+#### Fixed
+- README, *Work slots*: Free runs 2 at once, not 10, and its call over the
+  limit is refused at once rather than queued (kobe-scraper f947fdc9
+  `kernel/gateway/dependencies.py` `_TIER_CONCURRENT_LIMITS`,
+  `_TIERS_THAT_WAIT_FOR_A_SLOT`; owner, 19 November 2026). GAP-SDK-22.
+
 ### Batch list by status, and crawl data notes (28 November 2026; GAP-SDK-32, GAP-SDK-33)
 
 For kobe-scraper main fdc554a4 and later (`kernel/jobs_runs_router.py`

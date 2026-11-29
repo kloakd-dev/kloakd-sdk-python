@@ -163,12 +163,13 @@ timing out first.
 
 **Work slots:** every metered call (a fetch, an extraction, a crawl start,
 ...) holds one of the organisation's work slots while it runs; crawls and
-batches hold theirs until they end. Free runs 10 at once, Starter 5, Pro 10,
+batches hold theirs until they end. Free runs 2 at once, Starter 5, Pro 10,
 Pro+ 20, Developer 50, Enterprise 100 (the anonymous test keys of the docs
-run 2). A call over the limit is queued by the API: one that can continue
+run 2). On Free a call over the limit is answered 409 `concurrent_limit` at
+once. On the paid plans it is queued by the API: one that can continue
 as a job (the calls listed under *Long requests*) waits for a slot as a
 job; any other waits up to 10 seconds and is then answered 409
-`concurrent_limit`, which the SDK raises as `ConcurrencyLimitError`. It is
+`concurrent_limit`. The SDK raises it as `ConcurrencyLimitError`. It is
 not retried, so wait for one of your calls to finish and try again:
 
 ```python
