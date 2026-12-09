@@ -1,10 +1,10 @@
-# Routes the SDK calls (0.7.0)
+# Routes the SDK calls (0.8.0)
 
-## Unreleased: crawl resource counts and Kolektr list bounds
+## 0.8.0: crawl resource counts and Kolektr list bounds
 
 From kobe-scraper main 3ea9db55. No route is added or removed.
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | GET | webgrph/crawl/{crawl_id} | reads `resource_bytes` and `blocked_requests` (`CrawlStatusResponse`, `modules/webgrph/router.py:197-198`) into `CrawlResult` |
 | GET | webgrph/crawl/{crawl_id}/pages | reads `metadata.resource_bytes` and `metadata.blocked_requests` (`NodeMetadata`, `router.py:112-113`) into `PageNode` |
@@ -12,13 +12,13 @@ From kobe-scraper main 3ea9db55. No route is added or removed.
 | GET | kolektr/scrapers | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1045-1046`) |
 | GET | kolektr/content | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1189-1190`) |
 
-## Unreleased: robots.txt acknowledgement
+## 0.8.0: robots.txt acknowledgement
 
 From kobe-scraper `core/compliance/robots.py` (`RobotsAcknowledgementField`,
 `stop_detail`, `unavailable`) and the request models that take the field
 (`grep RobotsAcknowledgementField`). No route is added or removed.
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | POST | evadr/fetch, evadr/fetch/async, evadr/scan, evadr/profile | also send `robots_acknowledged_hosts?` (`fetch`, `fetch_async`, `fetch_stream`, `scan`, `profile`) |
 | POST | kolektr/extract | also sends `robots_acknowledged_hosts?` (`page`, `page_all`; not `extract/html`, which fetches nothing) |
@@ -33,7 +33,7 @@ Not called by the SDK, though they take the field: `analysis/complexity`,
 `analysis/element-preview`, `analysis/validate-selectors` and
 `batch/url-import`.
 
-## Unreleased: cost control
+## 0.8.0: cost control
 
 From the cost-control contract of 15 November 2026
 (`COST-CONTROL-CONTRACT.md`), which kobe-scraper
@@ -41,7 +41,7 @@ feature/2026-11-15-cost-control builds; the artifact shapes are those of
 the built backend. The three new routes were added to
 `tests/fixtures/routes.tsv` by hand (286 rows). Checked on 15 Nov against the route table of kobe-scraper feature/2026-11-15-cost-control at f6403fc5, generated with the module routers mounted as `kernel/bootstrap.py` does: it matches the 286 rows here except routes these lists have never carried (FastAPI's `/docs`, `/redoc`, `/openapi.json`, and the watcher and crawler health routes under `/api/v1/health/`, which take the watch token), so the list stands as the generated one.
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | POST | webgrph/map | new: `webgrph.map_site`; body `{url, max_urls?}`; returns `SiteMap` (branches by path, up to 3 levels). Metered like a crawl |
 | GET | artifacts/{artifact_id} | new: `get_artifact`; returns `Artifact`. 404 "Artifact not found" (unknown, another org, session or cookie artifact, no HTML), 403, 422 for a non-UUID id |
@@ -54,7 +54,7 @@ the built backend. The three new routes were added to
 | POST | webgrph/crawl/estimate, webgrph/crawl-extract/estimate | also send `capture_mode?`; read `include_resources_locked` (checked against kobe-scraper 964ba78c) |
 | POST | webgrph/crawl-extract/{job_id}/continue | 202 `{success, job_id, crawl_id, status, limits, links, time_budget_s?, elapsed_s?, max_data_mb?}`; 409 `not_continuable`, `already_continuing`, `continue_needs_more_pages`, `continue_needs_more_data`; 422 `continue_cannot_lower` |
 
-## Unreleased: crawl estimate and continue with options
+## 0.8.0: crawl estimate and continue with options
 
 From the crawl-estimate contract of 14 November 2026
 (`CRAWL-ESTIMATE-CONTRACT.md`), which kobe-scraper
@@ -62,7 +62,7 @@ feature/2026-11-14-crawl-estimate builds. Not yet checked against a backend
 commit: the three new routes were added to `tests/fixtures/routes.tsv` by
 hand (283 rows); checked with the cost-control rows, above.
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.0 |
 |---|---|---|
 | POST | webgrph/crawl/estimate | new: `webgrph.estimate_crawl`; body `{url, max_depth?, max_pages?}`; returns `CrawlEstimate`. Not metered; rate-limited per organisation |
 | POST | webgrph/crawl-extract/estimate | new: `webgrph.estimate_crawl_extract`; body `{url, max_depth?, max_pages?, extract?}`; needs Kolektr (403) |

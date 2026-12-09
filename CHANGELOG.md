@@ -6,7 +6,7 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 
 ---
 
-## [Unreleased]
+## [0.8.0] — 2026-12-09
 
 ### Changed: a refused poll_url is a typed error (GAP-SEC-37)
 
