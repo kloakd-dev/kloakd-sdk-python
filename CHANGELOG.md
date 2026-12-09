@@ -8,6 +8,13 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 
 ## [Unreleased]
 
+### Changed: a refused poll_url is a typed error (GAP-SEC-37)
+
+- A 202's `poll_url` that is a full URL not on the configured base URL now
+  raises `PollUrlRefusedError` (a `KloakdError`; `code` `poll_url_refused`,
+  `poll_url`, `allowed_base_url`) instead of a plain `KloakdError`, with the
+  same "Refusing to poll" message. It was already refused before any request.
+
 ### Fetchyr's 503 when no crawler ran the task (29 November 2026; GAP-SDK-34)
 
 For kobe-scraper f947fdc9 and later (`modules/fetchyr/router.py`

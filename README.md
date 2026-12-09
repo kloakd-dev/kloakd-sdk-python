@@ -128,6 +128,7 @@ except KloakdError as e:
 | `RobotsCheckUnavailableError` | 503 | KLOAKD could not read the site's robots.txt (`ROBOTS_CHECK_UNAVAILABLE`: `reason`, `host`); nothing to acknowledge; retried after `retry_after` |
 | `RobotsExitsRefusedError` | 503 | Every KLOAKD exit refused to connect to the site, so its robots.txt could not be read (`ROBOTS_CHECK_UNAVAILABLE`, `reason` `exits_refused`); a `RobotsCheckUnavailableError`, nothing to acknowledge, not retried |
 | `JobFailedError` / `JobTimeoutError` | — | A handed-off request, fetch job or crawl failed (or expired), or was still running when the wait ran out (`job_id`) |
+| `PollUrlRefusedError` | — | A 202's `poll_url` is a full URL not on your base URL (`poll_url`, `allowed_base_url`); it is not polled, so your API key goes nowhere else |
 | `ApiError` | 4xx/5xx | Any other API error (a 422 keeps the validation messages). `code` holds the API's error code, for example 409 `invalid_batch_transition` and 503 `dispatch_failed` on the batch calls |
 
 Every error has `message`, `status_code` and `code` (the API's error code,
