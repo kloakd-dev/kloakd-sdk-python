@@ -101,6 +101,12 @@ class PageNode:
             when the API sent none.
         fetch_error: Why an unfetched page was not obtained
             (``metadata.fetch_error``).
+        resource_bytes: What fetching the page weighed, in bytes by request
+            category (``metadata.resource_bytes``), every attempt's, failed
+            ones included; None when not reported.
+        blocked_requests: The requests the job's ``include_resources``
+            blocked, counted by category (``metadata.blocked_requests``);
+            None when not reported.
 
     The pages listing carries no HTTP status code and no
     ``crawl_parent_url``; the ``status_code`` and ``crawl_parent_url``
@@ -115,6 +121,8 @@ class PageNode:
     is_grouping: bool = False
     fetch_status: Optional[str] = None
     fetch_error: Optional[str] = None
+    resource_bytes: Optional[Dict[str, int]] = None
+    blocked_requests: Optional[Dict[str, int]] = None
 
 
 @dataclass
@@ -196,6 +204,17 @@ class CrawlResult:
     #: ``stylesheets``, ``tracking``); an empty list loads none (the
     #: default). None when the API did not send it.
     include_resources: Optional[List[str]] = None
+    #: The crawl's pages' fetch weight in bytes, summed by request category
+    #: (``document``, ``script``, ``data``, ``images``, ``media``, ``fonts``,
+    #: ``stylesheets``, ``tracking``), every attempt's; and ``outside_pages``,
+    #: the crawl's requests that belong to no page (robots.txt, sitemaps,
+    #: API probes), so the categories come close to the job's data use. A
+    #: page's own ``resource_bytes`` has no ``outside_pages``.
+    #: None until the crawl reports it.
+    resource_bytes: Optional[Dict[str, int]] = None
+    #: The requests the job's ``include_resources`` blocked, summed by
+    #: category; None until the crawl reports it.
+    blocked_requests: Optional[Dict[str, int]] = None
 
     @property
     def ok(self) -> bool:
@@ -225,8 +244,10 @@ class CrawlEstimatePlanLimits:
 class CrawlEstimateSite:
     """What a quick probe of the site found. ``sitemap_pages`` is None when
     no sitemap was found and ``homepage_links`` (same-host links on the start
-    page) when the page was not fetched; ``probe_error`` says why a probe
-    failed."""
+    page) when the page was not fetched; ``probe_error`` says why the probe
+    found less, for example that the site did not answer, or that the
+    sitemap could not be read within the probe's 12 s and no page of it was
+    counted (which does not mean the site has none)."""
 
     reachable: bool = False
     sitemap_pages: Optional[int] = None

@@ -123,7 +123,17 @@ def _node(p: Dict[str, Any]) -> PageNode:
         is_grouping=bool(meta.get("is_grouping", False)),
         fetch_status=meta.get("fetch_status"),
         fetch_error=meta.get("fetch_error"),
+        resource_bytes=_opt_counts(meta.get("resource_bytes")),
+        blocked_requests=_opt_counts(meta.get("blocked_requests")),
     )
+
+
+def _opt_counts(value: Any) -> Optional[Dict[str, int]]:
+    """A map of request category to number (``resource_bytes``,
+    ``blocked_requests``); None when the API sent none."""
+    if not isinstance(value, dict):
+        return None
+    return {str(k): int(v) for k, v in value.items() if v is not None}
 
 
 def _crawl_body(
@@ -268,6 +278,8 @@ def _result(
         data_used_mb=_opt_float(status.get("data_used_mb")),
         max_data_mb=_opt_float(status.get("max_data_mb")),
         include_resources=_opt_strs(status.get("include_resources")),
+        resource_bytes=_opt_counts(status.get("resource_bytes")),
+        blocked_requests=_opt_counts(status.get("blocked_requests")),
     )
 
 
@@ -1180,7 +1192,11 @@ class WebgrphNamespace:
         one that stopped at ``max_pages`` when a larger ``max_pages`` is
         given. The crawl goes back to ``queued`` on the same id and fetches
         the pages it left, with a new time budget; pages already fetched are
-        not fetched again. Then wait by id again::
+        not fetched again. Pages an earlier part asked for and did not get
+        (``fetch_status == "unfetched"``) are asked for again, within
+        ``max_depth``, and each attempt uses data like any other fetch; a
+        page the site answered 404 or 410, one robots.txt stopped, files and
+        API endpoints are not. Then wait by id again::
 
             crawl = client.webgrph.crawl(url)
             if crawl.resumable:
@@ -1456,7 +1472,9 @@ class WebgrphNamespace:
         """Continue a job whose crawl ended partial: the crawl fetches the
         pages it left (up to the new, higher ``max_pages``/``max_depth``
         when given, and ``max_data_mb`` raises its data limit) and the job
-        then extracts the new pages. With none given no body is sent. Wait
+        then extracts the new pages. As with ``continue_crawl``, pages an
+        earlier part asked for and did not get are asked for again, and
+        each attempt uses data. With none given no body is sent. Wait
         with ``wait_for_crawl_extract``.
 
         The API answers 202 with the crawl's new limits

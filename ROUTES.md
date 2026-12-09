@@ -1,5 +1,17 @@
 # Routes the SDK calls (0.7.0)
 
+## Unreleased: crawl resource counts and Kolektr list bounds
+
+From kobe-scraper main 3ea9db55. No route is added or removed.
+
+| Method | Path | Unreleased |
+|---|---|---|
+| GET | webgrph/crawl/{crawl_id} | reads `resource_bytes` and `blocked_requests` (`CrawlStatusResponse`, `modules/webgrph/router.py:197-198`) into `CrawlResult` |
+| GET | webgrph/crawl/{crawl_id}/pages | reads `metadata.resource_bytes` and `metadata.blocked_requests` (`NodeMetadata`, `router.py:112-113`) into `PageNode` |
+| GET | kolektr/jobs | `page` from 1, `limit` 1 to 100; 422 outside them (`modules/kolektr/router.py:947`, `:953-954`) |
+| GET | kolektr/scrapers | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1045-1046`) |
+| GET | kolektr/content | `page` from 1, `page_size` 1 to 100; 422 outside them (`router.py:1189-1190`) |
+
 ## Unreleased: robots.txt acknowledgement
 
 From kobe-scraper `core/compliance/robots.py` (`RobotsAcknowledgementField`,
@@ -70,8 +82,8 @@ gone from the API; the SDK called none of them.
 
 | Method | Path | 0.7.0 |
 |---|---|---|
-| POST | batch-jobs | new: `client.create_batch_job`; body `{urls, extraction_config?, crawl_id?, entity_type?, fields?}`; 201; 403 `test_key_not_allowed`, 409 `concurrent_limit`, 413 `batch_too_large`, 422 for no URLs, 503 `dispatch_failed` |
-| GET | batch-jobs | new: `client.list_batch_jobs`; `page`, `page_size` (1-100) |
+| POST | batch-jobs | new: `client.create_batch_job`; body `{urls, extraction_config?, crawl_id?, entity_type?, fields?}`; 201; 403 `test_key_not_allowed`, 409 `concurrent_limit`, 413 `batch_too_large`, 422 for no URLs, 503 `dispatch_failed`; a body that is not an object, or `urls` that is not a list, is 422 with FastAPI's validation list in `detail` (kobe-scraper fdc554a4, `BatchJobCreate`, GAP-BATCH-12) |
+| GET | batch-jobs | new: `client.list_batch_jobs`; `page`, `page_size` (1-100), and `status`: a list of states (`pending`, `running`, `paused`, `completed`, `failed`, `cancelled`, `held_quota`; any other value 422), sent as the repeated `status` parameter; `total` then counts the matching batches (kobe-scraper fdc554a4, GAP-BATCH-10; sent since GAP-SDK-32) |
 | GET | batch-jobs/{batch_job_id} | new: `client.get_batch_job` |
 | GET | batch-jobs/{batch_job_id}/results | new: `client.get_batch_job_results`; `limit` (1-1000), `offset`; each item is `{job_id, url, status, extracted_data, api_data}` |
 | POST | batch-jobs/{batch_job_id}/pause | new: `client.pause_batch_job`; only a running batch; a paused one answers 200 unchanged; otherwise 409 `invalid_batch_transition` |

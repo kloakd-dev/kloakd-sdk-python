@@ -15,6 +15,79 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
   `poll_url`, `allowed_base_url`) instead of a plain `KloakdError`, with the
   same "Refusing to poll" message. It was already refused before any request.
 
+### Fetchyr's 503 when no crawler ran the task (29 November 2026; GAP-SDK-34)
+
+For kobe-scraper f947fdc9 and later (`modules/fetchyr/router.py`
+`_not_run`, GAP-R1W-453).
+
+#### Added
+- `CrawlerTaskNotRunError`, a subclass of `ApiError` (503, `code`
+  `crawler_task_not_run`): `fetchyr.authenticate`, `detect_forms` and
+  `fill_form` (sync and async) raise it when the task did not run to its
+  end on a crawler. `reason` is the API's `detail.reason`
+  (`no_crawler_free`, `episode_overran`, `episode_task_failed` or
+  `not_run`) and `message` its `detail.message`. Not retried (a `POST`).
+  A 503 whose `detail` is a string is still an `ApiError` with that text.
+
+#### Fixed
+- README, *Work slots*: Free runs 2 at once, not 10, and its call over the
+  limit is refused at once rather than queued (kobe-scraper f947fdc9
+  `kernel/gateway/dependencies.py` `_TIER_CONCURRENT_LIMITS`,
+  `_TIERS_THAT_WAIT_FOR_A_SLOT`; owner, 19 November 2026). GAP-SDK-22.
+
+### Batch list by status, and crawl data notes (28 November 2026; GAP-SDK-32, GAP-SDK-33)
+
+For kobe-scraper main fdc554a4 and later (`kernel/jobs_runs_router.py`
+`list_batch_jobs`, `BatchJobCreate`; `modules/webgrph/module.py`,
+`modules/webgrph/crawl_estimate.py`). `ROUTES.md` lists the routes.
+
+#### Added
+- `client.list_batch_jobs(page, page_size, status)` (sync and async):
+  `status` is a list of states (`pending`, `running`, `paused`,
+  `completed`, `failed`, `cancelled`, `held_quota`), sent as the repeated
+  `status` query parameter; a single string is one state, and None or an
+  empty list sends none. `total` then counts the matching batches. A state
+  the API does not know raises `ApiError` (422). GAP-SDK-32.
+
+#### Changed
+- `CrawlResult.resource_bytes` docs: the crawl's status also counts
+  `outside_pages`, the crawl's requests that belong to no page (robots.txt,
+  sitemaps, API probes); a `PageNode`'s own `resource_bytes` never has it.
+  The map is read whole, so the key was already passed through. GAP-SDK-33.
+- `CrawlEstimateSite.probe_error` docs: it says why the probe found less,
+  for example that the sitemap could not be read within the probe's 12 s
+  and no page of it was counted (which does not mean the site has none).
+  GAP-SDK-33.
+
+#### API changes seen through the SDK (no SDK code changed)
+- `POST batch-jobs` checks its body: a body that is not an object, or
+  `urls` that is not a list, is `ApiError` 422 with FastAPI's validation
+  list in `detail` (kobe-scraper fdc554a4, `BatchJobCreate`, GAP-BATCH-12).
+  An empty `urls` list is still 422 with the sentence
+  `urls must be a non-empty list`.
+- Evadr and Fetchyr answer an unexpected failure with a fixed text, never
+  its cause (kobe-scraper `modules/evadr/router.py:319`,
+  `modules/fetchyr/router.py:31`; GAP-SEC-63): a failed `evadr.fetch` is
+  `UpstreamError` "Upstream fetch failed: Fetch failed". A fetch that used
+  up the organisation's data allowance while it ran is now
+  `QuotaExceededError` (429 `gb_exhausted`), not a 502 whose text began
+  `Fetch failed: gb_exhausted`.
+
+### Crawl resource counts (28 November 2026; GAP-SDK-31)
+
+For kobe-scraper main 3ea9db55 (`modules/webgrph/router.py:112-113`,
+`:197-198`). `ROUTES.md` lists the routes.
+
+- `CrawlResult.resource_bytes` and `blocked_requests`, and the same two on
+  `PageNode`: maps of request category to number (bytes fetched; requests
+  that `include_resources` blocked), None when the API reports none.
+- `continue_crawl` and `continue_crawl_extract` docstrings: pages an earlier
+  part did not get are asked for again, and each attempt uses data.
+- `kolektr.page()` docstring: a full spec may carry `entity_type`; with no
+  `level`, a Level 1 run that falls short moves to Level 2 once.
+- `kolektr.list_jobs`, `list_content`, `list_scrapers` docstrings: page sizes
+  1 to 100, `page` from 1 (the API answers 422 outside them).
+
 ### robots.txt acknowledgement (20 November 2026)
 
 For kobe-scraper `core/compliance/robots.py` (robots.txt respected by

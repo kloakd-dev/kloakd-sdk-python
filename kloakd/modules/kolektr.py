@@ -191,7 +191,28 @@ class KolektrNamespace:
         or a list of fields ``[{"name": "title", "selector": "h1",
         "attribute": None, "type": "text"}]``, or a full ``schema_spec``
         dict with ``fields`` (and ``item_selector``, ``pagination``,
-        ``max_pages``, ``output_format``).
+        ``max_pages``, ``output_format``, ``entity_type``). ``entity_type``
+        (such as ``"products"``) names what the page lists, the same as
+        ``options["entity_type"]``: with ``level`` left out it asks for
+        Level 2; a different value in the two answers 422
+        ``entity_type_conflict``.
+
+        A field with no selector (``{"name": "price", "type": "number"}``)
+        is read from the page's own structured data: its JSON-LD, microdata
+        or RDFa, then its meta tags, then for ``title``, ``heading``,
+        ``description`` and ``url`` its ``<title>``, ``<h1>``, meta
+        description and canonical link; ``None`` when the page gives none.
+        Level 2 does not read fields this way, and automatic mode picks
+        Level 2 when every field lacks a selector: pass ``level="level1"``.
+
+        Next pages: a full spec with ``"pagination": True`` and
+        ``"max_pages": n`` follows the page's next-page links (same host,
+        each checked against robots.txt) and extracts up to ``n`` pages,
+        the first included; ``pages_scraped`` counts them and ``records``
+        holds every page's records in page order. Load-more buttons and
+        infinite scroll are not followed. With ``fetch_artifact_id`` or
+        ``api_map_artifact_id`` the API answers 422
+        ``pagination_needs_fetch`` (``ApiError`` with that ``code``).
 
         List pages: ``item_selector`` gives one record per repeated item,
         with each field read inside the item (see ``schema_spec``)::
@@ -215,6 +236,10 @@ class KolektrNamespace:
             api_map_artifact_id: API_MAP artifact from Skanyr.
             options: Additional extraction options.
             level: Extraction level to force (the API chooses when omitted).
+                In automatic mode a Level 1 run that fails, or has no value
+                for any asked field, moves to Level 2 once, which uses more
+                data; ``level_reason`` then says ``moved to level2: ...``.
+                ``level="level1"`` keeps it at Level 1.
             item_selector: CSS selector for the repeated item (new in 0.6.0):
                 one record per match, fields read inside it. Needs ``schema``.
             include_resources: The page extras to load (``images``, ``media``,
@@ -369,7 +394,8 @@ class KolektrNamespace:
         page_size: Optional[int] = None,
         search: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """List content items."""
+        """List content items. ``page`` from 1, ``page_size`` 1 to 100;
+        the API answers 422 outside them."""
         return as_dict(self._t.get(
             "kolektr/content",
             params=compact({"page": page, "page_size": page_size, "search": search}),
@@ -391,7 +417,8 @@ class KolektrNamespace:
         limit: Optional[int] = None,
         status_filter: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """List extraction jobs."""
+        """List extraction jobs. ``page`` from 1, ``limit`` 1 to 100; the
+        API answers 422 outside them."""
         return as_dict(self._t.get(
             "kolektr/jobs",
             params=compact(
@@ -415,7 +442,8 @@ class KolektrNamespace:
         page_size: Optional[int] = None,
         is_template: Optional[bool] = None,
     ) -> Dict[str, Any]:
-        """List scraper configurations."""
+        """List scraper configurations. ``page`` from 1, ``page_size`` 1 to
+        100; the API answers 422 outside them."""
         return as_dict(self._t.get(
             "kolektr/scrapers",
             params=compact(

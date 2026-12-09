@@ -39,6 +39,7 @@ from kloakd.errors import (
     BillingUnavailableError,
     ConcurrencyLimitError,
     CostAcknowledgementRequiredError,
+    CrawlerTaskNotRunError,
     ForbiddenError,
     JobTimeoutError,
     KloakdError,
@@ -301,6 +302,11 @@ def _mapped(
     if status_code == 503 and code == "billing_unavailable":
         return BillingUnavailableError(
             str(detail), retry_after=retry_header if retry_header is not None else 30.0
+        )
+    if status_code == 503 and code == "crawler_task_not_run":
+        # kobe-scraper modules/fetchyr/router.py _not_run (GAP-R1W-453).
+        return CrawlerTaskNotRunError(
+            str(detail), reason=str(detail_obj.get("reason") or "")
         )
     if status_code == 503 and code == "ROBOTS_CHECK_UNAVAILABLE":
         # kobe-scraper core/compliance/robots.py unavailable.

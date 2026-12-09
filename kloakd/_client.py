@@ -481,11 +481,18 @@ class Kloakd:
         return run(self._transport, get_batch_job_op(batch_job_id))
 
     def list_batch_jobs(
-        self, page: Optional[int] = None, page_size: Optional[int] = None
+        self,
+        page: Optional[int] = None,
+        page_size: Optional[int] = None,
+        status: Optional[Sequence[str]] = None,
     ) -> BatchJobsPage:
         """The organisation's batch jobs, newest first (``GET batch-jobs``;
-        ``page_size`` 1 to 100, the API's default is 20)."""
-        return run(self._transport, list_batch_jobs_op(page, page_size))
+        ``page_size`` 1 to 100, the API's default is 20). ``status``: only
+        batches in these states (``pending``, ``running``, ``paused``,
+        ``completed``, ``failed``, ``cancelled``, ``held_quota``; any other
+        value raises ApiError 422); ``total`` then counts the matching
+        batches."""
+        return run(self._transport, list_batch_jobs_op(page, page_size, status))
 
     def get_batch_job_results(
         self,
@@ -931,10 +938,15 @@ class AsyncKloakd:
         return await arun(self._transport, get_batch_job_op(batch_job_id))
 
     async def list_batch_jobs(
-        self, page: Optional[int] = None, page_size: Optional[int] = None
+        self,
+        page: Optional[int] = None,
+        page_size: Optional[int] = None,
+        status: Optional[Sequence[str]] = None,
     ) -> BatchJobsPage:
         """Async equivalent of Kloakd.list_batch_jobs."""
-        return await arun(self._transport, list_batch_jobs_op(page, page_size))
+        return await arun(
+            self._transport, list_batch_jobs_op(page, page_size, status)
+        )
 
     async def get_batch_job_results(
         self,
