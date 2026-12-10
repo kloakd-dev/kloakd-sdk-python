@@ -1247,3 +1247,53 @@ class Artifact:
     status_code: Optional[int] = None
     verified: bool = False
     content_url: Optional[str] = None
+
+
+@dataclass
+class WhoAmI:
+    """The organisation an API key acts for (``client.whoami()``).
+    ``plan_tier`` is the billing tier every route applies; ``credential``
+    is ``api_key``, ``test_key`` or ``session``."""
+
+    organization_id: str
+    organization_slug: Optional[str] = None
+    organization_name: Optional[str] = None
+    plan_tier: str = ""
+    entitled_modules: List[str] = field(default_factory=list)
+    credential: str = ""
+    #: The whole response body.
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class UsagePeriod:
+    """One billing period's data use."""
+
+    period_start: Optional[str] = None
+    period_end: Optional[str] = None
+    gb_used: float = 0.0
+
+
+@dataclass
+class Usage:
+    """The organisation's data use this billing period (``client.usage()``).
+    ``gb_limit`` and ``gb_remaining`` are None on an unlimited plan;
+    ``allowed`` is False when new work would be refused (``reason`` says
+    why, for example ``gb_exhausted``). ``by_kind_bytes`` splits the
+    period's bytes by kind of work (``fetch``, ``crawl``, ``extract``, ...).
+    ``periods`` lists recent periods, newest first."""
+
+    tier: str = ""
+    allowed: bool = False
+    reason: Optional[str] = None
+    period_start: Optional[str] = None
+    period_end: Optional[str] = None
+    gb_used: float = 0.0
+    gb_limit: Optional[float] = None
+    gb_remaining: Optional[float] = None
+    gb_pct: Optional[float] = None
+    topup_gb_remaining: float = 0.0
+    by_kind_bytes: Dict[str, int] = field(default_factory=dict)
+    periods: List[UsagePeriod] = field(default_factory=list)
+    #: The whole response body.
+    raw: Dict[str, Any] = field(default_factory=dict)

@@ -6,6 +6,32 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 
 ---
 
+## [Unreleased]
+
+From the end-to-end test against the live API of 10 December 2026.
+
+### Added
+- `client.whoami()` (`GET /api/v1/auth/whoami`): the organisation the key
+  acts for (`WhoAmI`: `organization_id`, `organization_slug`,
+  `organization_name`, `plan_tier`, `entitled_modules`, `credential`).
+- `client.usage()` (`GET activity/usage`): the billing period's data use
+  (`Usage`: `gb_used`, `gb_limit`, `gb_remaining`, `gb_pct`,
+  `topup_gb_remaining`, `allowed`, `reason`, `by_kind_bytes`, `periods`).
+- `Kloakd.from_api_key(api_key, ...)` and
+  `await AsyncKloakd.from_api_key(...)`: a client for the key's
+  organisation, asked of whoami, so no organisation id is needed.
+  `client.organization_id` names it. The whoami request is sent without
+  `X-Kloakd-Organization`.
+
+### Fixed
+- README: `total_pages` counts every page the crawl found, fetched or
+  not (kobe-scraper `modules/webgrph/module.py` `CrawlResult`); the page
+  list's raw key is `nodes` and a node's `fetch_status` is in `metadata`.
+- README: batch `fields` are a request to the AI extractor, which names
+  the fields itself; exact fields need `extraction_config.selectors`.
+
+---
+
 ## [0.8.0] — 2026-12-09
 
 ### Changed: a refused poll_url is a typed error (GAP-SEC-37)

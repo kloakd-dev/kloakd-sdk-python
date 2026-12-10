@@ -43,6 +43,30 @@ for book in data.records[:3]:
     print(book)
 ```
 
+## Your organisation and data use
+
+Every route takes your organisation's id. `Kloakd.from_api_key` asks the
+API which organisation the key acts for, so the key is all you need;
+`whoami()` and `usage()` are not metered:
+
+```python
+import os
+from kloakd import Kloakd
+
+client = Kloakd.from_api_key(os.environ["KLOAKD_API_KEY"])   # GET /api/v1/auth/whoami
+me = client.whoami()
+print(me.organization_id, me.plan_tier, me.entitled_modules)
+
+used = client.usage()                                        # GET activity/usage
+print(used.gb_used, used.gb_limit, used.gb_remaining, used.by_kind_bytes)
+```
+
+`plan_tier` is the billing tier every route applies. `gb_limit` and
+`gb_remaining` are None on an unlimited plan; `allowed` is False when new
+work would be refused (`reason`, for example `gb_exhausted`). The async
+client has the same: `client = await AsyncKloakd.from_api_key(key)`. An
+invalid key raises `AuthenticationError`.
+
 ## The seven namespaces
 
 | Namespace | Module | Purpose |
@@ -367,10 +391,15 @@ zip_bytes = client.skanyr.export_site(stored["site_id"])   # a ZIP archive
 `max_depth` and `max_pages` are sent only when you give them; left out, the
 API uses your plan's default (up to 0.6.0 the SDK sent 3 and 100).
 
-Pages: only fetched pages are listed, each under the page the crawl found
-it on, and `total_pages` / `max_depth_reached` count fetched pages only.
-`include_grouping=True` also lists the tree's grouping folders, which were
-never fetched (`PageNode.is_grouping`). `limit` is 1-1000 and a cursor is
+Pages: the list holds every page the crawl found, each under the page it
+was found on, and `total_pages` / `max_depth_reached` count those pages,
+fetched or not. Whether a page was fetched is its `fetch_status`; the
+crawl's `pages_fetched` and `pages_unfetched` count them, so `total_pages`
+can be larger than `pages_fetched` (a page found but not fetched, for
+example at `max_pages`). In the raw answer of `get_crawl_pages` the list
+is `nodes`, and each node's `fetch_status` and `fetch_error` are in its
+`metadata`. `include_grouping=True` also lists the tree's grouping
+folders, which were never fetched (`PageNode.is_grouping`). `limit` is 1-1000 and a cursor is
 the `next_cursor` string of the previous page; anything else raises
 `ValueError` before the request (the API would answer 422). A node carries
 `fetch_status` (`fetched`, `unfetched` or `not_requested`) and
@@ -586,6 +615,11 @@ raises `ApiError` 404 ("Artifact not found"); an id that is not a UUID,
 
 A batch extracts a list of URLs, one item per URL, and holds one work slot
 until it ends. It needs a live key (a test key is refused with 403).
+
+`entity_type` and `fields` ask the AI extractor for items of that kind:
+it decides the field names itself, and may not use yours. For exact
+fields, give CSS selectors instead:
+`extraction_config={"selectors": {"title": "h1", "price": ".price"}}`.
 
 ```python
 batch = client.create_batch_job(

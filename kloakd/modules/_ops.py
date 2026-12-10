@@ -33,6 +33,9 @@ class Op(Generic[T]):
     params: Optional[Dict[str, Any]]
     parse: Callable[[Any], T]
     follow: bool = False
+    #: The path is from the API root (``api/v1/auth/whoami``), not under
+    #: the organisation's prefix.
+    root: bool = False
 
 
 def as_dict(raw: Any) -> Dict[str, Any]:
@@ -53,6 +56,7 @@ def _Op(
     params: Optional[Dict[str, Any]] = ...,
     *,
     follow: bool = ...,
+    root: bool = ...,
 ) -> Op[Dict[str, Any]]: ...
 
 
@@ -65,6 +69,7 @@ def _Op(
     *,
     parse: Callable[[Any], T],
     follow: bool = ...,
+    root: bool = ...,
 ) -> Op[T]: ...
 
 
@@ -76,10 +81,12 @@ def _Op(
     *,
     parse: Optional[Callable[[Any], Any]] = None,
     follow: bool = False,
+    root: bool = False,
 ) -> Op[Any]:
     """``follow``: the route may hand off as a job (202); follow it to the
-    result (kloakd/_handoff.py)."""
-    return Op(method, path, body, params, parse or as_dict, follow)
+    result (kloakd/_handoff.py). ``root``: the path is from the API root,
+    not under ``/api/v1/organizations/{org}``."""
+    return Op(method, path, body, params, parse or as_dict, follow, root)
 
 
 def seg(value: Any) -> str:
@@ -113,6 +120,8 @@ def with_robots_ack(
 
 
 def run(transport: Any, op: Op[T]) -> T:
+    if op.root:
+        return op.parse(transport.request_root(op.method, op.path, params=op.params))
     if op.follow:
         return op.parse(transport.post_following(op.path, op.body))
     return op.parse(
@@ -121,6 +130,8 @@ def run(transport: Any, op: Op[T]) -> T:
 
 
 async def arun(transport: Any, op: Op[T]) -> T:
+    if op.root:
+        return op.parse(await transport.request_root(op.method, op.path, params=op.params))
     if op.follow:
         return op.parse(await transport.post_following(op.path, op.body))
     return op.parse(

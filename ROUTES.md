@@ -1,5 +1,16 @@
 # Routes the SDK calls (0.8.0)
 
+## Unreleased: whoami and usage
+
+From kobe-scraper `kernel/whoami_router.py` and
+`api/v1/kernel/activity_router.py` (`activity_usage`). Both routes were in
+the backend's list (`tests/fixtures/routes.tsv`); the SDK now calls them.
+
+| Method | Path | Unreleased |
+|---|---|---|
+| GET | /api/v1/auth/whoami | `whoami()` and `from_api_key()`; the path is from the API root, not under the organisation |
+| GET | activity/usage | `usage()` |
+
 ## 0.8.0: crawl resource counts and Kolektr list bounds
 
 From kobe-scraper main 3ea9db55. No route is added or removed.

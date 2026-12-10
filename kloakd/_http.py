@@ -404,19 +404,27 @@ class _TransportBase:
         self._http_client = http_client
 
     def _auth_headers(self) -> Dict[str, str]:
-        return {
+        headers = {
             "Authorization": f"Bearer {self._api_key}",
             "X-Kloakd-Organization": self._organization_id,
             "X-Kloakd-SDK": _sdk_header(),
             "User-Agent": _user_agent(),
             "Content-Type": "application/json",
         }
+        if not self._organization_id:
+            # ``from_api_key`` asks whoami before it knows the organisation.
+            del headers["X-Kloakd-Organization"]
+        return headers
 
     def _org_prefix(self) -> str:
         return f"/api/v1/organizations/{seg(self._organization_id)}"
 
     def _url(self, path: str) -> str:
         return f"{self._base_url}{self._org_prefix()}/{path.lstrip('/')}"
+
+    def _root_url(self, path: str) -> str:
+        """A path from the API root (``api/v1/auth/whoami``)."""
+        return f"{self._base_url}/{path.lstrip('/')}"
 
     def _poll_url(self, poll_url: str) -> str:
         """A 202's ``poll_url`` (a path from the API root) as a URL on the
@@ -499,6 +507,12 @@ class _HttpTransport(_TransportBase):
         """Execute a synchronous HTTP request with retry logic; returns the
         parsed JSON (or the text of a non-JSON body)."""
         return self._send(method, self._url(path), json_body, params)[1]
+
+    def request_root(
+        self, method: str, path: str, params: Optional[Dict[str, Any]] = None
+    ) -> Any:
+        """As ``request``, for a path from the API root."""
+        return self._send(method, self._root_url(path), None, params)[1]
 
     def request_bytes(
         self,
@@ -700,6 +714,12 @@ class _AsyncHttpTransport(_TransportBase):
         """Execute an async HTTP request with retry logic; returns the parsed
         JSON (or the text of a non-JSON body)."""
         return (await self._send(method, self._url(path), json_body, params))[1]
+
+    async def request_root(
+        self, method: str, path: str, params: Optional[Dict[str, Any]] = None
+    ) -> Any:
+        """As ``request``, for a path from the API root."""
+        return (await self._send(method, self._root_url(path), None, params))[1]
 
     async def request_bytes(
         self,

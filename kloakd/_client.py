@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Sequence, Union
 
+from kloakd._account import usage_op, whoami_op
 from kloakd._artifacts import artifact_content_path, get_artifact_op
 from kloakd._batch import (
     batch_control_op,
@@ -50,6 +51,8 @@ from kloakd.errors import (
     RateLimitError,
 )
 from kloakd.models import (
+    Usage,
+    WhoAmI,
     Artifact,
     BatchJob,
     BatchJobResults,
@@ -200,6 +203,67 @@ class Kloakd:
         self.parlyr = ParlyrNamespace(self._transport)
         self.fetchyr = FetchyrNamespace(self._transport)
         self.kolektr = KolektrNamespace(self._transport)
+
+    @classmethod
+    def from_api_key(
+        cls,
+        api_key: str,
+        base_url: str = _DEFAULT_BASE_URL,
+        timeout: float = _DEFAULT_TIMEOUT,
+        max_retries: int = _DEFAULT_MAX_RETRIES,
+        http_client: Optional[Any] = None,
+        poll_interval: float = DEFAULT_POLL_INTERVAL,
+        poll_timeout: float = DEFAULT_POLL_TIMEOUT,
+    ) -> "Kloakd":
+        """A client for the organisation ``api_key`` acts for, which it asks
+        the API first (``GET /api/v1/auth/whoami``): no organisation id
+        needed. Raises AuthenticationError (401) for an invalid key.
+
+        Example::
+
+            client = Kloakd.from_api_key(os.environ["KLOAKD_API_KEY"])
+            print(client.organization_id)
+        """
+        if not api_key or not api_key.strip():
+            raise ValueError("Kloakd: api_key is required")
+        probe = _HttpTransport(
+            api_key=api_key,
+            organization_id="",
+            base_url=base_url,
+            timeout=timeout,
+            max_retries=max_retries,
+            http_client=http_client,
+        )
+        me = run(probe, whoami_op())
+        if not me.organization_id:
+            raise ValueError("Kloakd: the API named no organisation for this key")
+        return cls(
+            api_key,
+            me.organization_id,
+            base_url=base_url,
+            timeout=timeout,
+            max_retries=max_retries,
+            http_client=http_client,
+            poll_interval=poll_interval,
+            poll_timeout=poll_timeout,
+        )
+
+    @property
+    def organization_id(self) -> str:
+        """The organisation this client acts for."""
+        return str(self._transport._organization_id)
+
+    def whoami(self) -> WhoAmI:
+        """The organisation this API key acts for: its id, slug, name, plan
+        (the billing tier every route applies) and modules
+        (``GET /api/v1/auth/whoami``). Not metered."""
+        return run(self._transport, whoami_op())
+
+    def usage(self) -> Usage:
+        """The organisation's data use this billing period: GB used, the
+        plan's limit, what remains, top-ups, and the bytes by kind of work
+        (``GET activity/usage``). Not metered."""
+        return run(self._transport, usage_op())
 
     def crawl(
         self,
@@ -732,6 +796,67 @@ class AsyncKloakd:
         self.parlyr = AsyncParlyrNamespace(self._transport)
         self.fetchyr = AsyncFetchyrNamespace(self._transport)
         self.kolektr = AsyncKolektrNamespace(self._transport)
+
+    @classmethod
+    async def from_api_key(
+        cls,
+        api_key: str,
+        base_url: str = _DEFAULT_BASE_URL,
+        timeout: float = _DEFAULT_TIMEOUT,
+        max_retries: int = _DEFAULT_MAX_RETRIES,
+        http_client: Optional[Any] = None,
+        poll_interval: float = DEFAULT_POLL_INTERVAL,
+        poll_timeout: float = DEFAULT_POLL_TIMEOUT,
+    ) -> "AsyncKloakd":
+        """A client for the organisation ``api_key`` acts for, which it asks
+        the API first (``GET /api/v1/auth/whoami``): no organisation id
+        needed. Raises AuthenticationError (401) for an invalid key.
+
+        Example::
+
+            client = await AsyncKloakd.from_api_key(os.environ["KLOAKD_API_KEY"])
+            print(client.organization_id)
+        """
+        if not api_key or not api_key.strip():
+            raise ValueError("AsyncKloakd: api_key is required")
+        probe = _AsyncHttpTransport(
+            api_key=api_key,
+            organization_id="",
+            base_url=base_url,
+            timeout=timeout,
+            max_retries=max_retries,
+            http_client=http_client,
+        )
+        me = await arun(probe, whoami_op())
+        if not me.organization_id:
+            raise ValueError("AsyncKloakd: the API named no organisation for this key")
+        return cls(
+            api_key,
+            me.organization_id,
+            base_url=base_url,
+            timeout=timeout,
+            max_retries=max_retries,
+            http_client=http_client,
+            poll_interval=poll_interval,
+            poll_timeout=poll_timeout,
+        )
+
+    @property
+    def organization_id(self) -> str:
+        """The organisation this client acts for."""
+        return str(self._transport._organization_id)
+
+    async def whoami(self) -> WhoAmI:
+        """The organisation this API key acts for: its id, slug, name, plan
+        (the billing tier every route applies) and modules
+        (``GET /api/v1/auth/whoami``). Not metered."""
+        return await arun(self._transport, whoami_op())
+
+    async def usage(self) -> Usage:
+        """The organisation's data use this billing period: GB used, the
+        plan's limit, what remains, top-ups, and the bytes by kind of work
+        (``GET activity/usage``). Not metered."""
+        return await arun(self._transport, usage_op())
 
     async def crawl(
         self,
