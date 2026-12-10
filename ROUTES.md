@@ -1,12 +1,12 @@
-# Routes the SDK calls (0.8.0)
+# Routes the SDK calls (0.8.1)
 
-## Unreleased: whoami and usage
+## 0.8.1: whoami and usage
 
 From kobe-scraper `kernel/whoami_router.py` and
 `api/v1/kernel/activity_router.py` (`activity_usage`). Both routes were in
 the backend's list (`tests/fixtures/routes.tsv`); the SDK now calls them.
 
-| Method | Path | Unreleased |
+| Method | Path | 0.8.1 |
 |---|---|---|
 | GET | /api/v1/auth/whoami | `whoami()` and `from_api_key()`; the path is from the API root, not under the organisation |
 | GET | activity/usage | `usage()` |

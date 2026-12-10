@@ -6,7 +6,7 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 
 ---
 
-## [Unreleased]
+## [0.8.1] — 2026-12-10
 
 From the end-to-end test against the live API of 10 December 2026.
 

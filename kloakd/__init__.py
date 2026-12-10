@@ -121,7 +121,7 @@ from kloakd.models import (
 from kloakd.modules.kolektr import schema_spec
 from kloakd.modules.webgrph import PARTIAL_DATA_LIMIT, RESOURCE_EXTRAS
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 __all__ = [
     # Clients
     "Kloakd",
