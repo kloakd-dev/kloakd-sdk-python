@@ -123,6 +123,7 @@ from kloakd._browser import (
     AsyncKloakdPage,
     BrowserStepError,
     KloakdPage,
+    SignInRequiredError,
 )
 from kloakd.modules.kolektr import schema_spec
 from kloakd.modules.webgrph import PARTIAL_DATA_LIMIT, RESOURCE_EXTRAS
@@ -137,6 +138,7 @@ __all__ = [
     "AsyncKloakdPage",
     "BrowserStepError",
     "ApprovalRequiredError",
+    "SignInRequiredError",
     # Errors
     "KloakdError",
     "AuthenticationError",

@@ -66,6 +66,42 @@ class ApprovalRequiredError(BrowserStepError):
         self.approval = approval
 
 
+class SignInRequiredError(BrowserStepError):
+    """A ``sign_in`` step is waiting for a person to sign in privately: they
+    type the username and password, or the one-time code, in the Kloakd
+    dashboard (Browser sessions) or at ``sign_in_url`` (a one-time link,
+    when the step asked for ``link=True``). Kloakd types it into the page;
+    the values never reach your code. Call ``sign_in`` again with
+    ``sign_in_id`` to wait more."""
+
+    def __init__(self, out: Dict[str, Any]) -> None:
+        asked = out.get("needs_sign_in") or {}
+        where = out.get("sign_in_url") or "the Kloakd dashboard"
+        super().__init__(
+            f"waiting for a person to sign in to {asked.get('domain') or 'the site'} "
+            f"at {where} (sign-in {asked.get('sign_in_id')})",
+            out.get("page"),
+        )
+        self.code = "needs_sign_in"
+        self.sign_in_id = str(asked.get("sign_in_id") or "")
+        self.sign_in = asked
+        self.sign_in_url: Optional[str] = out.get("sign_in_url")
+        self.link_expires_at: Optional[int] = out.get("link_expires_at")
+
+
+def _sign_in_args(
+    kind: str, sign_in_id: Optional[str], wait_s: Optional[float], link: bool
+) -> Dict[str, Any]:
+    if kind not in ("password", "code"):
+        raise ValueError('kind is "password" or "code"')
+    args: Dict[str, Any] = {"wait_s": wait_s, "link": link or None}
+    if sign_in_id:
+        args["sign_in_id"] = sign_in_id
+    else:
+        args["kind"] = kind
+    return args
+
+
 def _open_body(start_url: Optional[str], options: Dict[str, Any]) -> Dict[str, Any]:
     return compact({"start_url": start_url, **options})
 
@@ -76,6 +112,8 @@ def _checked(result: Any) -> Dict[str, Any]:
     if out.get("ok") is False:
         if out.get("needs_approval"):
             raise ApprovalRequiredError(out["needs_approval"], out.get("page"))
+        if out.get("needs_sign_in"):
+            raise SignInRequiredError(out)
         raise BrowserStepError(
             str(out.get("error") or "the step failed"), out.get("page")
         )
@@ -138,6 +176,32 @@ class BrowserNamespace:
                 json_body=_step_body(action, selector, args),
             )
         )
+
+    def sign_in(
+        self,
+        session_id: str,
+        kind: str = "password",
+        *,
+        sign_in_id: Optional[str] = None,
+        wait_s: Optional[float] = None,
+        link: bool = False,
+    ) -> Dict[str, Any]:
+        """Have a person sign in privately at the page's sign-in form
+        (``kind="password"``) or one-time-code prompt (``kind="code"``).
+        Returns the answer with ``signed_in`` (which fields were filled,
+        never a value) and the new look. Raises ``SignInRequiredError``
+        while no one has answered: show its ``sign_in_url`` (with
+        ``link=True``) or point the person to the dashboard, then call
+        again with ``sign_in_id=err.sign_in_id``."""
+        return self.step(
+            session_id, "sign_in", **_sign_in_args(kind, sign_in_id, wait_s, link)
+        )
+
+    def save_login(self, session_id: str, url: Optional[str] = None) -> Dict[str, Any]:
+        """Keep the session's sign-in for the site (``url``, else the
+        page's) as a saved login; returns ``saved_login`` with its
+        ``session_artifact_id`` for ``open(session_artifact_id=...)``."""
+        return self.step(session_id, "save_login", url=url)["saved_login"]
 
     def close(self, session_id: str) -> Dict[str, Any]:
         return self._t.request("DELETE", f"{SESSIONS}/{seg(session_id)}")
@@ -238,6 +302,24 @@ class KloakdPage:
         """Look again: the page's numbered elements and outline."""
         return self._step("observe")["page"]
 
+    # signing in
+    def sign_in(
+        self,
+        kind: str = "password",
+        *,
+        sign_in_id: Optional[str] = None,
+        wait_s: Optional[float] = None,
+        link: bool = False,
+    ) -> Dict[str, Any]:
+        """``client.browser.sign_in`` for this page; returns ``signed_in``."""
+        return self._step(
+            "sign_in", **_sign_in_args(kind, sign_in_id, wait_s, link)
+        )["signed_in"]
+
+    def save_login(self, url: Optional[str] = None) -> Dict[str, Any]:
+        """``client.browser.save_login`` for this page."""
+        return self._step("save_login", url=url)["saved_login"]
+
     # ending
     def close(self) -> None:
         self._browser.close(self.session_id)
@@ -285,6 +367,24 @@ class AsyncBrowserNamespace:
                 json_body=_step_body(action, selector, args),
             )
         )
+
+    async def sign_in(
+        self,
+        session_id: str,
+        kind: str = "password",
+        *,
+        sign_in_id: Optional[str] = None,
+        wait_s: Optional[float] = None,
+        link: bool = False,
+    ) -> Dict[str, Any]:
+        return await self.step(
+            session_id, "sign_in", **_sign_in_args(kind, sign_in_id, wait_s, link)
+        )
+
+    async def save_login(
+        self, session_id: str, url: Optional[str] = None
+    ) -> Dict[str, Any]:
+        return (await self.step(session_id, "save_login", url=url))["saved_login"]
 
     async def close(self, session_id: str) -> Dict[str, Any]:
         return await self._t.request("DELETE", f"{SESSIONS}/{seg(session_id)}")
@@ -380,6 +480,23 @@ class AsyncKloakdPage:
 
     async def observe(self) -> Dict[str, Any]:
         return (await self._step("observe"))["page"]
+
+    async def sign_in(
+        self,
+        kind: str = "password",
+        *,
+        sign_in_id: Optional[str] = None,
+        wait_s: Optional[float] = None,
+        link: bool = False,
+    ) -> Dict[str, Any]:
+        return (
+            await self._step(
+                "sign_in", **_sign_in_args(kind, sign_in_id, wait_s, link)
+            )
+        )["signed_in"]
+
+    async def save_login(self, url: Optional[str] = None) -> Dict[str, Any]:
+        return (await self._step("save_login", url=url))["saved_login"]
 
     async def close(self) -> None:
         await self._browser.close(self.session_id)

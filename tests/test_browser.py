@@ -12,9 +12,11 @@ import respx
 from kloakd import (
     ApprovalRequiredError,
     AsyncKloakd,
+    AsyncKloakdPage,
     BrowserStepError,
     Kloakd,
     KloakdPage,
+    SignInRequiredError,
 )
 from kloakd import _browser
 from tests.conftest import (
@@ -168,3 +170,117 @@ async def test_the_async_page_does_the_same() -> None:
         "click",
     ]
     assert closed.called
+
+
+ASKED = {
+    "sign_in_id": "si_1",
+    "status": "pending",
+    "kind": "password",
+    "fields": ["username", "password"],
+    "url": "https://acme.test/login",
+    "domain": "acme.test",
+}
+
+
+@respx.mock
+def test_sign_in_waits_for_a_person_then_returns_what_was_filled(
+    client: Kloakd,
+) -> None:
+    """kobe-scraper private_sign_in.run_sign_in: ``needs_sign_in`` while no
+    one has answered (with the one-time link when asked), ``signed_in``
+    after; the values never pass through the SDK."""
+    acts = respx.post(f"{SESSIONS}/{SID}/actions").mock(
+        side_effect=[
+            mock_response(
+                {
+                    "ok": False,
+                    "error": "waiting for a person to sign in",
+                    "needs_sign_in": ASKED,
+                    "sign_in_url": "https://app.kloakd.dev/sign-in/si_1#token=t",
+                    "link_expires_at": 1_800_000_000,
+                    "page": LOOK,
+                }
+            ),
+            mock_response(
+                {
+                    "ok": True,
+                    "signed_in": {
+                        "sign_in_id": "si_1",
+                        "kind": "password",
+                        "username": True,
+                        "password": True,
+                        "submitted": True,
+                    },
+                    "page": {**LOOK, "title": "Account"},
+                }
+            ),
+        ]
+    )
+    page = KloakdPage(client.browser, {"session_id": SID, "page": LOOK})
+    with pytest.raises(SignInRequiredError) as err:
+        page.sign_in(link=True, wait_s=30)
+    e = err.value
+    assert isinstance(e, BrowserStepError) and e.code == "needs_sign_in"
+    assert e.sign_in_id == "si_1" and e.sign_in["domain"] == "acme.test"
+    assert e.sign_in_url.startswith("https://app.kloakd.dev/sign-in/si_1#")
+    assert e.link_expires_at == 1_800_000_000
+    assert "acme.test" in str(e)
+
+    done = page.sign_in(sign_in_id=e.sign_in_id)
+    assert done["password"] is True and page.title() == "Account"
+    sent = [json.loads(c.request.content) for c in acts.calls]
+    assert sent == [
+        {"action": "sign_in", "kind": "password", "wait_s": 30, "link": True},
+        {"action": "sign_in", "sign_in_id": "si_1"},
+    ]
+
+
+@respx.mock
+def test_sign_in_for_a_code_and_save_login(client: Kloakd) -> None:
+    acts = respx.post(f"{SESSIONS}/{SID}/actions").mock(
+        side_effect=[
+            mock_response(
+                {"ok": True, "signed_in": {"sign_in_id": "si_2", "code": True}, "page": LOOK}
+            ),
+            mock_response(
+                {
+                    "ok": True,
+                    "saved_login": {"session_artifact_id": "art_9", "domain": "acme.test"},
+                    "page": LOOK,
+                }
+            ),
+        ]
+    )
+    out = client.browser.sign_in(SID, "code")
+    assert out["signed_in"]["code"] is True
+    saved = client.browser.save_login(SID, url="https://acme.test/home")
+    assert saved["session_artifact_id"] == "art_9"
+    sent = [json.loads(c.request.content) for c in acts.calls]
+    assert sent == [
+        {"action": "sign_in", "kind": "code"},
+        {"action": "save_login", "url": "https://acme.test/home"},
+    ]
+    with pytest.raises(ValueError):
+        client.browser.sign_in(SID, "sms")
+
+
+@respx.mock
+async def test_the_async_page_signs_in_and_saves_the_login() -> None:
+    client = AsyncKloakd(
+        api_key=TEST_API_KEY, organization_id=TEST_ORG_ID, base_url=TEST_BASE_URL
+    )
+    respx.post(f"{SESSIONS}/{SID}/actions").mock(
+        side_effect=[
+            mock_response({"ok": False, "needs_sign_in": ASKED, "page": LOOK}),
+            mock_response({"ok": True, "signed_in": {"sign_in_id": "si_1"}, "page": LOOK}),
+            mock_response(
+                {"ok": True, "saved_login": {"session_artifact_id": "art_1"}, "page": LOOK}
+            ),
+        ]
+    )
+    page = AsyncKloakdPage(client.browser, {"session_id": SID, "page": LOOK})
+    with pytest.raises(SignInRequiredError) as err:
+        await page.sign_in()
+    assert err.value.sign_in_url is None and "Kloakd dashboard" in str(err.value)
+    assert (await page.sign_in(sign_in_id="si_1"))["sign_in_id"] == "si_1"
+    assert (await page.save_login())["session_artifact_id"] == "art_1"
