@@ -23,6 +23,15 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 - `BrowserStepError` (a step that could not be done) and
   `ApprovalRequiredError` (a step that pays or deletes waits for a person;
   `approval_id`).
+- Private sign-in: `client.browser.sign_in(session_id, kind="password" | "code",
+  sign_in_id=..., wait_s=..., link=...)` and `page.sign_in(...)`. A person
+  types the username and password, or the one-time code, in the Kloakd
+  dashboard or at a one-time `sign_in_url` (`link=True`); Kloakd types it
+  into the page and your code never sees it. `SignInRequiredError`
+  (`sign_in_id`, `sign_in_url`, `link_expires_at`) while no one has
+  answered. `save_login(...)` keeps the signed-in session as a saved login
+  (`session_artifact_id`). Needs the API with kobe-scraper PR 39 and
+  `KLOAKD_BROWSER_SIGN_IN` on.
 
 ## [0.8.1] — 2026-12-10
 
