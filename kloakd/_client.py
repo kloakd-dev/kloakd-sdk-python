@@ -15,6 +15,7 @@ Both expose identical namespace APIs::
     client.parlyr   — ParlyrNamespace
     client.fetchyr  — FetchyrNamespace
     client.kolektr  — KolektrNamespace
+    client.browser  — BrowserNamespace (browser sessions, KloakdPage)
 """
 
 from __future__ import annotations
@@ -69,6 +70,7 @@ from kloakd.models import (
 from kloakd.modules._ops import arun, as_dict, run, seg
 from kloakd.modules.evadr import AsyncEvadrNamespace, EvadrNamespace
 from kloakd.modules.fetchyr import AsyncFetchyrNamespace, FetchyrNamespace
+from kloakd._browser import AsyncBrowserNamespace, BrowserNamespace
 from kloakd.modules.kolektr import AsyncKolektrNamespace, KolektrNamespace
 from kloakd.modules.nexus import AsyncNexusNamespace, NexusNamespace
 from kloakd.modules.parlyr import AsyncParlyrNamespace, ParlyrNamespace
@@ -203,6 +205,7 @@ class Kloakd:
         self.parlyr = ParlyrNamespace(self._transport)
         self.fetchyr = FetchyrNamespace(self._transport)
         self.kolektr = KolektrNamespace(self._transport)
+        self.browser = BrowserNamespace(self._transport)
 
     @classmethod
     def from_api_key(
@@ -796,6 +799,7 @@ class AsyncKloakd:
         self.parlyr = AsyncParlyrNamespace(self._transport)
         self.fetchyr = AsyncFetchyrNamespace(self._transport)
         self.kolektr = AsyncKolektrNamespace(self._transport)
+        self.browser = AsyncBrowserNamespace(self._transport)
 
     @classmethod
     async def from_api_key(

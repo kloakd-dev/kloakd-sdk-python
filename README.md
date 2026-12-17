@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/kloakd-sdk)](https://pypi.org/project/kloakd-sdk/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-The KLOAKD SDK gives Python developers typed access to the KLOAKD API through seven namespaces: `evadr`, `webgrph`, `skanyr`, `nexus`, `parlyr`, `fetchyr` and `kolektr`. A call's artifact id can be passed to a later call, so a page fetched once is not fetched again.
+The KLOAKD SDK gives Python developers typed access to the KLOAKD API through seven namespaces: `evadr`, `webgrph`, `skanyr`, `nexus`, `parlyr`, `fetchyr` and `kolektr`, and drive a real browser through `client.browser`. A call's artifact id can be passed to a later call, so a page fetched once is not fetched again.
 
 ## Installation
 
@@ -115,6 +115,25 @@ async def main():
 ```
 
 The sync and async clients have the same methods with the same arguments.
+
+## Browser sessions and KloakdPage
+
+A browser session is a real browser on Kloakd's crawlers, through a residential exit, that you drive one step at a time. `client.browser.page()` opens one and gives it the common calls of a Playwright `Page`, so moving a script off its own Playwright is mostly an import change:
+
+```python
+with client.browser.page("https://example.com", country="US") as page:
+    page.fill("input[name=q]", "oolong")   # Playwright selectors: CSS, text=, xpath=, role=
+    page.click("text=Search")
+    page.press("input[name=q]", "Enter")
+    page.select_option("select#size", "Large")
+    print(page.title(), page.url)
+    page.screenshot(path="shot.png")
+    print(page.text())                      # the page as Markdown
+```
+
+Each call is one Kloakd step: Kloakd's own browser does the work, so the page sees none of the commands bot checks detect in a client's own DevTools (CDP) connection. A step that pays or deletes raises `ApprovalRequiredError` until a person approves it in the dashboard (Browser sessions); send it again with `client.browser.step(page.session_id, "click", selector=..., approval_id=err.approval_id)`. A step that cannot be done raises `BrowserStepError`.
+
+`AsyncKloakd` has the same calls, awaited: `async with await client.browser.page(url) as page: await page.click("text=Go")`. `client.browser.open()`, `get()`, `step()` and `close()` are the raw routes; `open(cdp=True)` also gives a `connect_url` for your own Playwright, Puppeteer, Stagehand or Browser Use client, and `cdp_protected=True` holds back the commands bot checks detect.
 
 ## Error Handling
 
