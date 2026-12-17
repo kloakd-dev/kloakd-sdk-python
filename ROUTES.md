@@ -1,4 +1,16 @@
-# Routes the SDK calls (0.8.1)
+# Routes the SDK calls (0.9.0)
+
+## 0.9.0: browser sessions
+
+From kobe-scraper `api/v1/browser_sessions.py` (main eec50a9; `selector` on
+steps from kobe-scraper PR 36).
+
+| Method | Path | 0.9.0 |
+|---|---|---|
+| POST | browser/sessions | `browser.open()`, `browser.page()` |
+| GET | browser/sessions/{session_id} | `browser.get()`; `open()` polls it while the session is `starting` |
+| POST | browser/sessions/{session_id}/actions | `browser.step()` and every `KloakdPage` call |
+| DELETE | browser/sessions/{session_id} | `browser.close()`, `KloakdPage.close()` |
 
 ## 0.8.1: whoami and usage
 

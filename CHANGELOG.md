@@ -6,6 +6,24 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 
 ---
 
+## [0.9.0] — Unreleased
+
+### Added
+- `client.browser`: browser sessions (`open`, `get`, `step`, `close`;
+  kobe-scraper `api/v1/browser_sessions.py`). `open` waits for a browser
+  still starting and keeps the `connect_url` of a `cdp=True` session.
+- `client.browser.page(...)` returns a `KloakdPage` (`AsyncKloakdPage` on
+  `AsyncKloakd`) with the common calls of a Playwright `Page`: `goto`,
+  `click`, `fill`, `type`, `press`, `select_option`, `scroll`,
+  `wait_for_timeout`, `go_back`, `reload`, `title`, `url`, `text`,
+  `screenshot`, `observe`, `keyboard.press`, `close`, and use as a context
+  manager. Selectors are Playwright selectors, sent as the step's
+  `selector` (needs the API of 17 Dec 2026 or later); an `int` is an
+  element number from the last look.
+- `BrowserStepError` (a step that could not be done) and
+  `ApprovalRequiredError` (a step that pays or deletes waits for a person;
+  `approval_id`).
+
 ## [0.8.1] — 2026-12-10
 
 From the end-to-end test against the live API of 10 December 2026.

@@ -118,14 +118,25 @@ from kloakd.models import (
     WorkflowExecutionResult,
     WorkflowResult,
 )
+from kloakd._browser import (
+    ApprovalRequiredError,
+    AsyncKloakdPage,
+    BrowserStepError,
+    KloakdPage,
+)
 from kloakd.modules.kolektr import schema_spec
 from kloakd.modules.webgrph import PARTIAL_DATA_LIMIT, RESOURCE_EXTRAS
 
-__version__ = "0.8.1"
+__version__ = "0.9.0"
 __all__ = [
     # Clients
     "Kloakd",
     "AsyncKloakd",
+    # Browser sessions
+    "KloakdPage",
+    "AsyncKloakdPage",
+    "BrowserStepError",
+    "ApprovalRequiredError",
     # Errors
     "KloakdError",
     "AuthenticationError",
