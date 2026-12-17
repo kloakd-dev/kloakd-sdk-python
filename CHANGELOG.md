@@ -6,7 +6,7 @@ Format: [Semantic Versioning](https://semver.org/). Types: `Added`, `Changed`, `
 
 ---
 
-## [0.9.0] — Unreleased
+## [0.9.0] — 2026-12-17
 
 ### Added
 - `client.browser`: browser sessions (`open`, `get`, `step`, `close`;
